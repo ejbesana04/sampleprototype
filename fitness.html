@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>PetRun – Gamified Fitness App</title>
+<style>
+  :root {
+    --primary: #4ade80;
+    --secondary: #22c55e;
+    --accent: #16a34a;
+    --bg: #f0fdf4;
+    --card: #ffffff;
+    --text: #14532d;
+    --muted: #86efac;
+  }
+  * {
+    box-sizing: border-box;
+    font-family: 'Poppins', sans-serif;
+  }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    transition: background 0.3s, color 0.3s;
+  }
+  body.dark {
+    background: #121212;
+    color: #ccc;
+  }
+  .app {
+    max-width: 420px;
+    margin: auto;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    background: linear-gradient(135deg, var(--primary), var(--accent));
+    padding: 1.2rem;
+    text-align: center;
+    color: white;
+    font-weight: 600;
+    font-size: 1.3rem;
+    border-bottom-left-radius: 20px;
+    border-bottom-right-radius: 20px;
+  }
+  body.dark header {
+    background: linear-gradient(135deg, #222, #444);
+  }
+  .content {
+    flex: 1;
+    padding: 1rem;
+  }
+  .card {
+    background: var(--card);
+    border-radius: 20px;
+    padding: 1rem;
+    margin-bottom: 1rem;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+  }
+  body.dark .card {
+    background: #222;
+    box-shadow: none;
+  }
+  .pet {
+    text-align: center;
+  }
+  .pet img {
+    width: 140px;
+    margin: 0.5rem 0;
+    animation: bounce 2s infinite;
+  }
+  @keyframes bounce {
+    0%, 100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-10px);
+    }
+  }
+  .progress-bar {
+    height: 10px;
+    background: #dcfce7;
+    border-radius: 10px;
+    overflow: hidden;
+    margin: 0.5rem 0 1rem;
+  }
+  body.dark .progress-bar {
+    background: #444;
+  }
+  .progress-bar span {
+    display: block;
+    height: 100%;
+    width: 0%;
+    background: var(--secondary);
+    transition: width 0.3s ease;
+  }
+  body.dark .progress-bar span {
+    background: #22c55e;
+  }
+  .stats {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.85rem;
+  }
+  .map {
+    height: 160px;
+    background: repeating-linear-gradient(
+      45deg,
+      #bbf7d0,
+      #bbf7d0 10px,
+      #dcfce7 10px,
+      #dcfce7 20px
+    );
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.9rem;
+    margin-bottom: 0.8rem;
+    user-select: none;
+  }
+  body.dark .map {
+    background: repeating-linear-gradient(
+      45deg,
+      #164e1d,
+      #164e1d 10px,
+      #1b6a29 10px,
+      #1b6a29 20px
+    );
+  }
+  .summary {
+    display: flex;
+    justify-content: space-around;
+    text-align: center;
+    font-size: 0.8rem;
+  }
+  .summary div strong {
+    display: block;
+    font-size: 1.1rem;
+  }
+  .run-btn, .btn {
+    background: linear-gradient(135deg, var(--secondary), var(--accent));
+    color: white;
+    border: none;
+    width: 100%;
+    padding: 1rem;
+    border-radius: 16px;
+    font-size: 1.1rem;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 8px 20px rgba(34, 197, 94, 0.4);
+    user-select: none;
+    transition: background 0.3s ease;
+    margin-top: 1rem;
+  }
+  .run-btn:hover:not(:disabled), .btn:hover:not(:disabled) {
+    background: linear-gradient(135deg, var(--accent), var(--secondary));
+  }
+  .run-btn:disabled, .btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+    box-shadow: none;
+  }
+  nav {
+    display: flex;
+    justify-content: space-around;
+    background: white;
+    padding: 0.6rem 0;
+    border-top: 1px solid #dcfce7;
+  }
+  body.dark nav {
+    background: #222;
+    border-top: 1px solid #444;
+  }
+  nav button {
+    background: none;
+    border: none;
+    font-size: 0.75rem;
+    color: var(--text);
+    opacity: 0.8;
+    user-select: none;
+  }
+  body.dark nav button {
+    color: #ccc;
+  }
+  nav button.active {
+    color: var(--accent);
+    font-weight: 600;
+    opacity: 1;
+  }
+  .badge {
+    display: inline-block;
+    background: var(--muted);
+    padding: 0.3rem 0.6rem;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    margin-top: 0.4rem;
+  }
+  body.dark .badge {
+    background: #22c55e;
+    color: #121212;
+  }
+
+  /* Section styles */
+  .section {
+    display: none;
+  }
+  .section.active {
+    display: block;
+  }
+
+  /* Pet customization */
+  .customize-options {
+    display: flex;
+    justify-content: center;
+    gap: 1rem;
+    margin-top: 0.5rem;
+    flex-wrap: wrap;
+  }
+  .color-swatch, .accessory-option {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    cursor: pointer;
+    border: 2px solid transparent;
+    transition: border-color 0.3s ease;
+  }
+  .color-swatch:hover, .accessory-option:hover {
+    border-color: var(--accent);
+  }
+  .color-swatch.selected, .accessory-option.selected {
+    border-color: var(--primary);
+  }
+  .color-red { background: #ef4444; }
+  .color-blue { background: #3b82f6; }
+  .color-yellow { background: #fbbf24; }
+  .accessory-hat {
+    background: url('https://i.imgur.com/ikgV8kY.png') center/contain no-repeat;
+  }
+  .accessory-bow {
+    background: url('https://i.imgur.com/gn7AP9f.png') center/contain no-repeat;
+  }
+  .accessory-glasses {
+    background: url('https://i.imgur.com/LfEY1kW.png') center/contain no-repeat;
+  }
+
+  /* Progress bars */
+  .progress-chart {
+    display: flex;
+    gap: 6px;
+    justify-content: center;
+    margin: 1rem 0;
+  }
+  .bar {
+    width: 18px;
+    background: var(--secondary);
+    border-radius: 6px 6px 0 0;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    color: transparent;
+    font-size: 0.7rem;
+    user-select: none;
+    transition: background 0.3s ease;
+  }
+  body.dark .bar {
+    background: #22c55e;
+  }
+  .bar span {
+    padding-bottom: 2px;
+    color: var(--text);
+    user-select: none;
+  }
+  /* Dark mode toggle */
+  .toggle-switch {
+    position: relative;
+    display: inline-block;
+    width: 48px;
+    height: 24px;
+  }
+  .toggle-switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+  }
+  .slider {
+    position: absolute;
+    cursor: pointer;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background-color: #ccc;
+    transition: .4s;
+    border-radius: 24px;
+  }
+  .slider:before {
+    position: absolute;
+    content: "";
+    height: 18px;
+    width: 18px;
+    left: 3px;
+    bottom: 3px;
+    background-color: white;
+    transition: .4s;
+    border-radius: 50%;
+  }
+  input:checked + .slider {
+    background-color: var(--accent);
+  }
+  input:checked + .slider:before {
+    transform: translateX(24px);
+  }
+
+  /* Points display */
+  #points-display {
+    text-align: center;
+    font-weight: 600;
+    font-size: 1.1rem;
+    margin-top: 0.8rem;
+    color: var(--accent);
+  }
+
+  /* Feed button */
+  #feed-btn {
+    margin-top: 0.8rem;
+  }
+</style>
+</head>
+<body>
+  <div class="app">
+    <header>🐾 PetRun</header>
+
+    <div class="content">
+      <!-- Home Section -->
+      <section class="section active" id="section-home">
+        <div class="card pet">
+          <h3 id="pet-name">Buddy</h3>
+          <span class="badge" id="pet-level">Level 4 • Teen</span>
+          <div style="position:relative; display:inline-block;">
+            <img
+              src="https://i.imgur.com/7Q9Z6bK.png"
+              alt="Pet"
+              id="pet-img"
+              style="width:140px; animation: bounce 2s infinite;"
+            />
+            <img
+              id="pet-accessory"
+              src=""
+              alt=""
+              style="position:absolute; top:0; left:0; width:140px; pointer-events:none; user-select:none;"
+            />
+          </div>
+          <div class="progress-bar"><span id="xp-bar"></span></div>
+          <div class="stats">
+            <span>❤️ Happiness <span id="happiness">82%</span></span>
+            <span>⚡ Energy <span id="energy">64%</span></span>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Today's Walk</h3>
+          <div class="map" id="map">GPS Route Preview</div>
+          <div class="summary">
+            <div><strong id="distance">0.0</strong> km</div>
+            <div><strong id="time">0</strong> min</div>
+            <div><strong id="calories">0</strong> cal</div>
+          </div>
+        </div>
+
+        <div id="points-display">Points Earned: 0</div>
+
+        <button class="run-btn" id="run-btn">▶ Start Walk / Run</button>
+      </section>
+
+      <!-- Run Section -->
+      <section class="section" id="section-run">
+        <div class="card">
+          <h3>Run</h3>
+          <div class="map" id="run-map">GPS Route Preview</div>
+          <div class="summary" style="margin-top: 0.5rem;">
+            <div><strong id="run-distance">0.0</strong> km</div>
+            <div><strong id="run-time">0</strong> min</div>
+            <div><strong id="run-calories">0</strong> cal</div>
+          </div>
+          <div id="run-points-display" style="text-align:center; font-weight:600; margin-top:0.6rem; color: var(--accent);">Points Earned: 0</div>
+          <button class="btn" id="pause-btn" disabled>⏸️ Pause</button>
+          <button class="btn" id="resume-btn" disabled style="margin-top: 0.5rem;">▶ Resume</button>
+        </div>
+      </section>
+
+      <!-- Pet Section -->
+      <section class="section" id="section-pet">
+        <div class="card pet">
+          <h3>Your Pet</h3>
+          <div style="position:relative; display:inline-block; margin-bottom: 1rem;">
+            <img
+              src="https://i.imgur.com/7Q9Z6bK.png"
+              alt="Pet"
+              id="pet-img-pet"
+              style="width:140px; animation: bounce 2s infinite;"
+            />
+            <img
+              id="pet-accessory-pet"
+              src=""
+              alt=""
+              style="position:absolute; top:0; left:0; width:140px; pointer-events:none; user-select:none;"
+            />
+          </div>
+          <p>Name: <span id="pet-name-pet">Buddy</span></p>
+          <p>Level: <span id="pet-level-pet">4 • Teen</span></p>
+          <p>Happiness: <span id="happiness-pet">82%</span></p>
+          <p>Energy: <span id="energy-pet">64%</span></p>
+          <h4>Customize Your Pet</h4>
+          <div>
+            <strong>Colors</strong>
+            <div class="customize-options" id="color-options">
+              <div class="color-swatch color-red" data-color="red" title="Red"></div>
+              <div class="color-swatch color-blue" data-color="blue" title="Blue"></div>
+              <div class="color-swatch color-yellow" data-color="yellow" title="Yellow"></div>
+            </div>
+          </div>
+          <div style="margin-top: 1rem;">
+            <strong>Accessories</strong>
+            <div class="customize-options" id="accessory-options">
+              <div class="accessory-option accessory-hat" data-accessory="hat" title="Hat"></div>
+              <div class="accessory-option accessory-bow" data-accessory="bow" title="Bow"></div>
+              <div class="accessory-option accessory-glasses" data-accessory="glasses" title="Glasses"></div>
+              <div class="accessory-option" data-accessory="none" title="None" style="background:none; border: 2px solid var(--accent); border-radius: 12px; width:40px; height:40px; display:flex; align-items:center; justify-content:center; color:var(--accent); font-weight:600; font-size:0.8rem; cursor:pointer;">X</div>
+            </div>
+          </div>
+          <button class="btn" id="feed-btn" disabled>Feed Pet with Points</button>
+          <p style="margin-top: 0.4rem; font-size: 0.9rem; color: var(--accent); font-weight: 600;">Points Bank: <span id="points-bank">0</span></p>
+        </div>
+      </section>
+
+      <!-- Progress Section -->
+      <section class="section" id="section-progress">
+        <div class="card">
+          <h3>Progress</h3>
+          <p>Weekly & Monthly Stats</p>
+          <div>
+            <strong>Weekly Distance (km)</strong>
+            <div class="progress-chart" id="weekly-chart"></div>
+          </div>
+          <div>
+            <strong>Monthly Distance (km)</strong>
+            <div class="progress-chart" id="monthly-chart"></div>
+          </div>
+          <p>Current Streak: <span id="streak-count">3</span> days</p>
+          <p>Total Distance: <span id="total-distance">15.8</span> km</p>
+        </div>
+      </section>
+
+      <!-- Profile Section -->
+      <section class="section" id="section-profile">
+        <div class="card">
+          <h3>Profile</h3>
+          <p>User: <strong>FitnessFan123</strong></p>
+          <p>Email: <em>fitnessfan@example.com</em></p>
+          <label for="darkmode-toggle">Dark Mode:</label>
+          <label class="toggle-switch">
+            <input type="checkbox" id="darkmode-toggle" />
+            <span class="slider"></span>
+          </label>
+        </div>
+      </section>
+    </div>
+
+    <nav>
+      <button class="active" data-tab="home">Home</button>
+      <button data-tab="run">Run</button>
+      <button data-tab="pet">Pet</button>
+      <button data-tab="progress">Progress</button>
+      <button data-tab="profile">Profile</button>
+    </nav>
+  </div>
+
+<script>
+  // NAVIGATION
+  const navButtons = document.querySelectorAll('nav button');
+  const sections = document.querySelectorAll('.section');
+
+  navButtons.forEach(button => {
+    button.addEventListener('click', () => {
+      navButtons.forEach(btn => btn.classList.remove('active'));
+      button.classList.add('active');
+
+      sections.forEach(section => section.classList.remove('active'));
+      const tab = button.dataset.tab;
+      const targetSection = document.getElementById('section-' + tab);
+      if (targetSection) targetSection.classList.add('active');
+    });
+  });
+
+  // PET RUN SIMULATION (shared state)
+  const runBtn = document.getElementById('run-btn');
+  const pauseBtn = document.getElementById('pause-btn');
+  const resumeBtn = document.getElementById('resume-btn');
+
+  const distanceEl = document.getElementById('distance');
+  const timeEl = document.getElementById('time');
+  const caloriesEl = document.getElementById('calories');
+  const happinessEl = document.getElementById('happiness');
+  const energyEl = document.getElementById('energy');
+  const xpBar = document.getElementById('xp-bar');
+  const petLevelEl = document.getElementById('pet-level');
+  const mapEl = document.getElementById('map');
+
+  // Run section elements
+  const runDistanceEl = document.getElementById('run-distance');
+  const runTimeEl = document.getElementById('run-time');
+  const runCaloriesEl = document.getElementById('run-calories');
+  const runMapEl = document.getElementById('run-map');
+  const runPointsDisplay = document.getElementById('run-points-display');
+
+  // Pet section elements
+  const petNamePet = document.getElementById('pet-name-pet');
+  const petLevelPet = document.getElementById('pet-level-pet');
+  const happinessPet = document.getElementById('happiness-pet');
+  const energyPet = document.getElementById('energy-pet');
+  const petImgPet = document.getElementById('pet-img-pet');
+  const petAccessoryPet = document.getElementById('pet-accessory-pet');
+  const pointsBankEl = document.getElementById('points-bank');
+  const feedBtn = document.getElementById('feed-btn');
+
+  const pointsDisplayHome = document.getElementById('points-display');
+
+  let pet = {
+    level: 4,
+    xp: 65,
+    happiness: 82,
+    energy: 64,
+    distance: 0,
+    time: 0,
+    calories: 0,
+    color: 'default',
+    accessory: 'none',
+  };
+
+  let running = false;
+  let paused = false;
+  let intervalId = null;
+  let pointsBank = 0;
+
+  // Calculate points earned so far during run
+  function calculatePoints(distance, time) {
+    // 10 points per km + 2 points per minute (you can tweak)
+    return Math.floor(distance * 10 + time * 2);
+  }
+
+  function updateUI() {
+    distanceEl.textContent = pet.distance.toFixed(2);
+    timeEl.textContent = pet.time;
+    caloriesEl.textContent = pet.calories.toFixed(0);
+    happinessEl.textContent = pet.happiness + '%';
+    energyEl.textContent = pet.energy + '%';
+    xpBar.style.width = pet.xp + '%';
+    petLevelEl.textContent = `Level ${pet.level} • ${getStage()}`;
+
+    runDistanceEl.textContent = pet.distance.toFixed(2);
+    runTimeEl.textContent = pet.time;
+    runCaloriesEl.textContent = pet.calories.toFixed(0);
+
+    runPointsDisplay.textContent = 'Points Earned: ' + calculatePoints(pet.distance, pet.time);
+
+    petNamePet.textContent = 'Buddy';
+    petLevelPet.textContent = `Level ${pet.level} • ${getStage()}`;
+    happinessPet.textContent = pet.happiness + '%';
+    energyPet.textContent = pet.energy + '%';
+
+    // Update pet image color (simple filter effect)
+    if (pet.color === 'red') {
+      petImgPet.style.filter = 'hue-rotate(350deg)';
+      petAccessoryPet.style.filter = 'hue-rotate(350deg)';
+      document.getElementById('pet-accessory').style.filter = 'hue-rotate(350deg)';
+    } else if (pet.color === 'blue') {
+      petImgPet.style.filter = 'hue-rotate(180deg)';
+      petAccessoryPet.style.filter = 'hue-rotate(180deg)';
+      document.getElementById('pet-accessory').style.filter = 'hue-rotate(180deg)';
+    } else if (pet.color === 'yellow') {
+      petImgPet.style.filter = 'hue-rotate(50deg)';
+      petAccessoryPet.style.filter = 'hue-rotate(50deg)';
+      document.getElementById('pet-accessory').style.filter = 'hue-rotate(50deg)';
+    } else {
+      petImgPet.style.filter = 'none';
+      petAccessoryPet.style.filter = 'none';
+      document.getElementById('pet-accessory').style.filter = 'none';
+    }
+
+    // Update accessory image
+    if (pet.accessory === 'hat') {
+      petAccessoryPet.src = 'https://i.imgur.com/ikgV8kY.png';
+      document.getElementById('pet-accessory').src = 'https://i.imgur.com/ikgV8kY.png';
+      petAccessoryPet.style.display = 'block';
+      document.getElementById('pet-accessory').style.display = 'block';
+    } else if (pet.accessory === 'bow') {
+      petAccessoryPet.src = 'https://i.imgur.com/gn7AP9f.png';
+      document.getElementById('pet-accessory').src = 'https://i.imgur.com/gn7AP9f.png';
+      petAccessoryPet.style.display = 'block';
+      document.getElementById('pet-accessory').style.display = 'block';
+    } else if (pet.accessory === 'glasses') {
+      petAccessoryPet.src = 'https://i.imgur.com/LfEY1kW.png';
+      document.getElementById('pet-accessory').src = 'https://i.imgur.com/LfEY1kW.png';
+      petAccessoryPet.style.display = 'block';
+      document.getElementById('pet-accessory').style.display = 'block';
+    } else {
+      petAccessoryPet.style.display = 'none';
+      document.getElementById('pet-accessory').style.display = 'none';
+    }
+
+    pointsDisplayHome.textContent = 'Points Earned: ' + calculatePoints(pet.distance, pet.time);
+    pointsBankEl.textContent = pointsBank;
+
+    if (!running && !paused) {
+      mapEl.textContent = 'GPS Route Preview';
+      runMapEl.textContent = 'GPS Route Preview';
+    }
+  }
+
+  function getStage() {
+    if (pet.level >= 10) return 'Rare Form';
+    if (pet.level >= 7) return 'Adult';
+    if (pet.level >= 4) return 'Teen';
+    return 'Baby';
+  }
+
+  function startRun() {
+    if (running) return;
+    running = true;
+    paused = false;
+    runBtn.disabled = true;
+    runBtn.textContent = '⏸️ Running... Click Run tab to pause';
+    pauseBtn.disabled = false;
+    resumeBtn.disabled = true;
+
+    pet.distance = 0;
+    pet.time = 0;
+    pet.calories = 0;
+
+    mapEl.textContent = 'Tracking your route...';
+    runMapEl.textContent = 'Tracking your route...';
+
+    intervalId = setInterval(() => {
+      if (!paused) {
+        pet.time++;
+        pet.distance += 0.12 + Math.random() * 0.05;
+        pet.calories += 5 + Math.random() * 1.5;
+        updateUI();
+      }
+    }, 1000);
+  }
+
+  function stopRun() {
+    if (!running) return;
+    running = false;
+    paused = false;
+    clearInterval(intervalId);
+    runBtn.disabled = false;
+    runBtn.textContent = '▶ Start Walk / Run';
+    pauseBtn.disabled = true;
+    resumeBtn.disabled = true;
+
+    mapEl.textContent = 'Run Complete! Great job!';
+    runMapEl.textContent = 'Run Complete! Great job!';
+
+    const pointsEarned = calculatePoints(pet.distance, pet.time);
+
+    pointsBank += pointsEarned; // Add points to bank instead of auto applying
+
+    updateUI();
+
+    alert(
+      `Run complete! You earned ${pointsEarned} growth points! Go to Pet tab to feed your pet!`
+    );
+    // Switch to Pet tab automatically (optional)
+    document.querySelector('nav button[data-tab="pet"]').click();
+  }
+
+  pauseBtn.addEventListener('click', () => {
+    if (!running || paused) return;
+    paused = true;
+    pauseBtn.disabled = true;
+    resumeBtn.disabled = false;
+    mapEl.textContent = 'Run paused';
+    runMapEl.textContent = 'Run paused';
+  });
+
+  resumeBtn.addEventListener('click', () => {
+    if (!running || !paused) return;
+    paused = false;
+    pauseBtn.disabled = false;
+    resumeBtn.disabled = true;
+    mapEl.textContent = 'Tracking your route...';
+    runMapEl.textContent = 'Tracking your route...';
+  });
+
+  runBtn.addEventListener('click', () => {
+    if (!running) startRun();
+    else stopRun();
+  });
+
+  // Pet customization
+  const colorOptions = document.getElementById('color-options');
+  const accessoryOptions = document.getElementById('accessory-options');
+
+  function selectColor(color) {
+    pet.color = color;
+    updateUI();
+    colorOptions.querySelectorAll('.color-swatch').forEach(swatch => {
+      swatch.classList.toggle('selected', swatch.dataset.color === color);
+    });
+  }
+
+  function selectAccessory(accessory) {
+    pet.accessory = accessory;
+    updateUI();
+    accessoryOptions.querySelectorAll('.accessory-option').forEach(opt => {
+      opt.classList.toggle('selected', opt.dataset.accessory === accessory);
+    });
+  }
+
+  colorOptions.addEventListener('click', e => {
+    if (e.target.classList.contains('color-swatch')) {
+      selectColor(e.target.dataset.color);
+    }
+  });
+
+  accessoryOptions.addEventListener('click', e => {
+    if (e.target.classList.contains('accessory-option')) {
+      selectAccessory(e.target.dataset.accessory);
+    }
+  });
+
+  // Feed pet with points from pointsBank
+  feedBtn.addEventListener('click', () => {
+    if (pointsBank <= 0) {
+      alert("You don't have any points to feed your pet!");
+      return;
+    }
+    // Spend points - simple fixed cost for demo:
+    const feedCost = 10;
+    if (pointsBank < feedCost) {
+      alert(`You need at least ${feedCost} points to feed your pet.`);
+      return;
+    }
+    pointsBank -= feedCost;
+
+    // Increase stats randomly as feeding effect
+    pet.xp += 15;
+    pet.happiness = Math.min(100, pet.happiness + 8);
+    pet.energy = Math.min(100, pet.energy + 10);
+
+    // Level up if xp passes 100
+    while (pet.xp >= 100) {
+      pet.level++;
+      pet.xp -= 100;
+    }
+
+    updateUI();
+
+    alert('You fed your pet! It looks happier and stronger!');
+
+    // If points bank is now zero, disable feed button
+    feedBtn.disabled = pointsBank <= 0;
+  });
+
+  // Initialize pet customization UI state
+  selectColor('default');
+  selectAccessory('none');
+
+  updateUI();
+</script>
+</body>
+</html>
